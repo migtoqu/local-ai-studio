@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import core
+from . import core, voice
 
 WEB_DIR = core.ROOT / "web"
 HF_CACHE = Path(os.environ.get("HF_HOME", Path.home() / ".cache/huggingface")) / "hub"
@@ -65,7 +65,10 @@ def status():
             "weights_cached": _weights_cached(spec.model),
             "default": spec.key == core.DEFAULT_IMAGE_MODEL,
         })
+    vb = voice.health()
     return {
+        "voicebox": {"ok": vb is not None, "url": voice.VOICEBOX_URL,
+                     "backend": vb and vb.get("backend_type")},
         "ollama": {"ok": ollama_error is None, "error": ollama_error, "models": text_models},
         "image_models": image_models,
         "preferred_text_models": core.PREFERRED_TEXT_MODELS,
@@ -171,6 +174,55 @@ def image(req: ImageRequest):
 @app.get("/api/images")
 def images():
     return [{"url": f"/outputs/{p.name}", "name": p.name} for p in core.list_images()]
+
+
+# ---------------------------------------------------------------- voz (Voicebox)
+
+
+@app.get("/api/voices")
+def voices():
+    try:
+        return voice.list_voices()
+    except core.LocalAIError as e:
+        raise HTTPException(502, str(e))
+
+
+class SpeakRequest(BaseModel):
+    text: str
+    voice: str
+    language: str = "es"
+    engine: str | None = None
+    model_size: str | None = None
+    seed: int | None = None
+    instruct: str | None = None
+
+
+@app.post("/api/speak")
+def speak(req: SpeakRequest):
+    try:
+        path = voice.speak(**req.model_dump())
+    except core.LocalAIError as e:
+        raise HTTPException(502, str(e))
+    return {"path": str(path), "url": f"/outputs/{path.relative_to(core.OUTPUT_DIR)}"}
+
+
+class CloneRequest(BaseModel):
+    name: str
+    audio_path: str
+    reference_text: str | None = None
+    language: str = "es"
+    description: str | None = None
+    start: float = 0.0
+    duration: float | None = None
+
+
+@app.post("/api/clone")
+def clone(req: CloneRequest):
+    try:
+        return voice.clone_voice(req.name, req.audio_path, req.reference_text, req.language,
+                                 req.description, req.start, req.duration)
+    except core.LocalAIError as e:
+        raise HTTPException(502, str(e))
 
 
 # ---------------------------------------------------------------- estáticos
