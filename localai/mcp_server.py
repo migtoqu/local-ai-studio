@@ -8,14 +8,18 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP, Image
 
-from . import core
+from . import core, voice
 
 mcp = FastMCP(
     "local-ai",
     instructions=(
         "Modelos que corren en el propio ordenador, gratis y sin conexión. "
         "local_generate_text para texto (Ollama), local_generate_image para imágenes (mflux). "
-        "La generación de imagen tarda varios minutos en un Mac de 8 GB; no la lances en paralelo."
+        "La generación de imagen tarda varios minutos en un Mac de 8 GB; no la lances en paralelo. "
+        "Voz (vía Voicebox, http://127.0.0.1:17493): local_list_voices, local_clone_voice para clonar "
+        "una voz desde un audio o vídeo de 2-30 s, local_speak para locutar con ella (WAV), "
+        "local_transcribe para texto o subtítulos SRT y local_voice_over_video para ponerle la "
+        "locución a un vídeo. Pide consentimiento antes de clonar la voz de una persona real."
     ),
 )
 
@@ -82,6 +86,105 @@ def local_list_models() -> dict:
         "text": text,
         "image": {k: v.label for k, v in core.IMAGE_MODELS.items()},
     }
+
+
+# ---------------------------------------------------------------- voz (Voicebox)
+
+
+@mcp.tool()
+def local_list_voices() -> list[dict]:
+    """Lista las voces (perfiles) de Voicebox: id, nombre, idioma, muestras y motor por defecto."""
+    return voice.list_voices()
+
+
+@mcp.tool()
+def local_clone_voice(
+    name: str,
+    audio_path: str,
+    reference_text: str | None = None,
+    language: str = "es",
+    description: str | None = None,
+    start: float = 0.0,
+    duration: float | None = None,
+) -> dict:
+    """Clona una voz a partir de un audio o vídeo local y la guarda como perfil en Voicebox.
+
+    Usa solo voces propias o de personas que hayan dado su consentimiento.
+
+    Args:
+        name: Nombre de la voz. Si ya existe, la muestra se añade a ese perfil (mejora el parecido).
+        audio_path: Ruta absoluta a un audio (wav, mp3, m4a...) o vídeo (mp4, mov...).
+        reference_text: Lo que se dice en el audio, literal. Si se omite, se transcribe con Whisper.
+        language: Idioma de la voz (es, en, fr, de, it, pt, ...).
+        description: Nota opcional sobre la voz.
+        start: Segundo desde el que tomar la muestra.
+        duration: Segundos a usar (máx. 30; lo ideal son 10-20 s de voz limpia, sin música).
+    """
+    return voice.clone_voice(name, audio_path, reference_text, language, description, start, duration)
+
+
+@mcp.tool()
+def local_speak(
+    text: str,
+    voice_name: str,
+    language: str = "es",
+    engine: str | None = None,
+    model_size: str | None = None,
+    seed: int | None = None,
+    instruct: str | None = None,
+    output_path: str | None = None,
+) -> str:
+    """Genera una locución con una voz de Voicebox y devuelve la ruta del WAV.
+
+    Args:
+        text: Texto a locutar. Puede ser largo: se trocea y se une solo. Escribe números y
+            siglas como se pronuncian para mejor resultado.
+        voice_name: Nombre o id de la voz (ver local_list_voices).
+        language: Idioma del texto (es por defecto).
+        engine: Motor TTS: "qwen" (por defecto, clona, español), "chatterbox" (23 idiomas),
+            "kokoro" (voces predefinidas), etc.
+        model_size: "0.6B" (por defecto, cabe en 8 GB) o "1.7B" (mejor, más lento y pesado).
+        seed: Semilla para repetir una toma.
+        instruct: Indicaciones de estilo (solo motores que lo admiten).
+        output_path: Dónde guardar el WAV (por defecto outputs/voz/).
+    """
+    path = voice.speak(text, voice_name, language, engine, model_size, seed, instruct, output_path)
+    return f"Locución guardada en {path} ({voice.media_duration(path):.1f} s)"
+
+
+@mcp.tool()
+def local_transcribe(audio_path: str, language: str | None = "es", format: str = "json",
+                     output_path: str | None = None) -> str:
+    """Transcribe un audio o vídeo con Whisper (local, en Voicebox).
+
+    Args:
+        audio_path: Ruta al audio o vídeo.
+        language: Código de idioma o None para detectarlo.
+        format: "json" (texto plano), "srt" o "vtt" (subtítulos con tiempos) o "txt".
+        output_path: Si se da, guarda ahí el resultado y devuelve la ruta.
+    """
+    out = voice.transcribe(audio_path, language, format)
+    if output_path:
+        from pathlib import Path
+        Path(output_path).expanduser().write_text(out, encoding="utf-8")
+        return f"Guardado en {output_path}"
+    return out
+
+
+@mcp.tool()
+def local_voice_over_video(video_path: str, audio_path: str, output_path: str | None = None,
+                           keep_original: float = 0.0, audio_delay: float = 0.0) -> str:
+    """Pone una locución (p. ej. la de local_speak) como audio de un vídeo, sin recodificar la imagen.
+
+    Args:
+        video_path: Vídeo de entrada.
+        audio_path: Audio de la locución.
+        output_path: Vídeo de salida (por defecto <video>_locucion.mp4).
+        keep_original: Volumen del audio original de fondo (0 = quitarlo, 0.15 = ambiente suave).
+        audio_delay: Segundos antes de que arranque la voz.
+    """
+    out = voice.voice_over_video(video_path, audio_path, output_path, keep_original, audio_delay)
+    return f"Vídeo con locución en {out}"
 
 
 def main():

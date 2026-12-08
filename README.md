@@ -8,6 +8,7 @@ Claude Desktop, Cursor…), una CLI y una API HTTP.
 |---|---|---|
 | Texto | [Ollama](https://github.com/ollama/ollama) | `gemma4:e2b-it-qat` (por defecto, ~21 tok/s) · `qwen3.5:4b` (~13 tok/s) |
 | Imagen | [mflux](https://github.com/filipstrand/mflux) (MLX) | Z-Image Turbo 4-bit (por defecto, ~4–5 min a 768×512) · FLUX.2 Klein 4B (experimental) |
+| Voz | [Voicebox](https://voicebox.sh) 0.7.2 (MLX) | Qwen3-TTS 0.6B (clonación de voz, español) · Whisper base (transcripción) |
 
 Velocidades medidas en un MacBook M1 con 8 GB.
 
@@ -122,6 +123,39 @@ generate_image("a grey horse", width=768, height=512)  # -> Path del PNG
 
 ---
 
+## Voz: clonar voces y locuciones (Voicebox)
+
+[Voicebox](https://github.com/jamiepine/voicebox) está instalado en `/Applications/Voicebox.app`
+y ofrece una API local en `http://127.0.0.1:17493`. El estudio la usa desde `localai/voice.py`
+(si la app está cerrada, la abre solo). Todo ocurre en el Mac, sin claves ni conexión.
+
+```bash
+bin/localai clone "Mi voz" ~/Desktop/nota-de-voz.m4a            # 10-20 s de voz limpia (audio o vídeo)
+bin/localai clone "Mi voz" entrevista.mp4 --start 12 --duration 15  # un tramo de un vídeo
+bin/localai voices
+bin/localai speak "Bienvenidos a la cuadra" --voice "Mi voz"     # -> outputs/voz/....wav
+cat guion.txt | bin/localai speak - --voice "Mi voz" --seed 7     # guion largo, toma repetible
+bin/localai dub video.mp4 locucion.wav --keep-original 0.1 --delay 0.5   # -> video_locucion.mp4
+bin/localai transcribe video.mp4                                  # texto (Whisper)
+```
+
+- **MCP `local-ai`**: `local_list_voices`, `local_clone_voice`, `local_speak`, `local_transcribe`,
+  `local_voice_over_video`. Ejemplo: «Clona mi voz con ~/Desktop/yo.m4a y locuta este guion
+  para el vídeo `promo.mp4`».
+- **MCP oficial `voicebox`** (registrado en Claude Code a nivel de usuario, HTTP en
+  `http://127.0.0.1:17493/mcp`): `voicebox_speak`, `voicebox_clone_voice`, … Suena en la app,
+  pero no devuelve el archivo, así que para vídeos usa el del estudio.
+- **API HTTP** (con `./start.sh`): `GET /api/voices`, `POST /api/speak {"text","voice"}`,
+  `POST /api/clone {"name","audio_path"}`.
+- **Skill** `.claude/skills/voz-voicebox`: cómo escribir guiones para voz, flujo de vídeo y ética.
+- **Motores**: por defecto `qwen` 0.6B (cabe en 8 GB). `--size 1.7B` suena mejor y pesa 3,5 GB;
+  `--engine chatterbox` habla 23 idiomas. Los modelos se descargan desde la app o con
+  `voice.download_model("chatterbox-tts")`. Variables: `VOICEBOX_URL`, `LOCALAI_TTS_ENGINE`,
+  `LOCALAI_TTS_SIZE`.
+- **Subtítulos SRT/VTT**: Voicebox 0.7.2 solo devuelve texto; `--format srt` avisará hasta que
+  actualices a la siguiente versión.
+- Clona solo tu voz o la de personas que te hayan dado permiso.
+
 ## Añadir o cambiar modelos
 
 - **Texto**: `ollama pull <modelo>` y aparecerá solo en el chat y en las herramientas. En 8 GB
@@ -137,6 +171,7 @@ localai/core.py        núcleo: generate_text / generate_image (lo usa todo lo d
 localai/server.py      servidor web + API HTTP (puerto 8777)
 localai/mcp_server.py  servidor MCP (stdio)
 localai/cli.py         CLI
+localai/voice.py       voz: clonar, locutar, transcribir y montar en vídeo (Voicebox)
 web/index.html         chat
 bin/                   lanzadores (localai, localai-web, localai-mcp)
 outputs/               imágenes generadas (ignorado por git)
