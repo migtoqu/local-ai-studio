@@ -34,8 +34,9 @@ cerrada, el estudio la abre solo.
 
 ## Motores y memoria (Mac M1, 8 GB)
 
-- Por defecto `engine="qwen"`, `model_size="0.6B"` (descargado, español OK, ~1 min por
-  frase corta la primera vez). `1.7B` suena mejor pero pesa 3,5 GB: cierra apps antes.
+- Por defecto `engine="qwen"`, `model_size="1.7B"` (descargado, español OK, ~80 s por
+  frase corta, ~3,5 GB en memoria: cierra apps pesadas). Para pruebas rápidas o borradores,
+  `model_size="0.6B"` (~55 s, 1,2 GB). Un guion de 1 min con 1.7B tarda ~15 min.
 - `chatterbox` = 23 idiomas; `kokoro` = voces predefinidas, no clona; `chatterbox_turbo` y
   `luxtts` solo inglés. Descarga otro con `voice.download_model("chatterbox-tts")`.
 - El estudio libera Ollama y usa el bloqueo de GPU: no lances voz e imagen en paralelo.

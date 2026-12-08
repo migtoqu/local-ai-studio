@@ -143,7 +143,8 @@ def local_speak(
         language: Idioma del texto (es por defecto).
         engine: Motor TTS: "qwen" (por defecto, clona, español), "chatterbox" (23 idiomas),
             "kokoro" (voces predefinidas), etc.
-        model_size: "0.6B" (por defecto, cabe en 8 GB) o "1.7B" (mejor, más lento y pesado).
+        model_size: "1.7B" (por defecto, mejor calidad, ~80 s por frase corta en 8 GB) o
+            "0.6B" (más rápido y ligero, para pruebas o si falta memoria).
         seed: Semilla para repetir una toma.
         instruct: Indicaciones de estilo (solo motores que lo admiten).
         output_path: Dónde guardar el WAV (por defecto outputs/voz/).
