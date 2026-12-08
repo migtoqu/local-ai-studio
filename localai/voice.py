@@ -9,7 +9,8 @@ el estudio (web, MCP, CLI) pueda:
   - transcribe()        pasar audio/vídeo a texto o subtítulos SRT/VTT (Whisper)
   - voice_over_video()  poner una locución generada como pista de audio de un vídeo
 
-En un Mac de 8 GB conviene el motor Qwen3-TTS 0.6B (1,2 GB, habla español). Antes
+Por defecto usa Qwen3-TTS 1.7B (mejor calidad, ~3,5 GB, habla español); con
+LOCALAI_TTS_SIZE=0.6B se usa el modelo ligero (1,2 GB, más rápido). Antes
 de generar se liberan los modelos de Ollama y se usa el mismo bloqueo que la
 generación de imagen, para que no compitan por la memoria.
 """
@@ -33,9 +34,9 @@ VOICEBOX_URL = os.environ.get("VOICEBOX_URL", "http://127.0.0.1:17493")
 VOICEBOX_APP = Path(os.environ.get("VOICEBOX_APP", "/Applications/Voicebox.app"))
 VOICE_DIR = OUTPUT_DIR / "voz"
 
-# Valores por defecto pensados para 8 GB y español.
+# Valores por defecto: calidad 1.7B y español (0.6B si falta memoria o prisa).
 DEFAULT_ENGINE = os.environ.get("LOCALAI_TTS_ENGINE", "qwen")
-DEFAULT_MODEL_SIZE = os.environ.get("LOCALAI_TTS_SIZE", "0.6B")
+DEFAULT_MODEL_SIZE = os.environ.get("LOCALAI_TTS_SIZE", "1.7B")
 DEFAULT_LANGUAGE = "es"
 
 # Motores de Voicebox: (tamaños, idiomas resumidos, clona voces). Lista completa en GET /engines.
@@ -363,7 +364,7 @@ def model_status() -> list[dict]:
                                    "loaded", "available")} for m in models]
 
 
-def download_model(model_name: str = "qwen-tts-0.6B", wait: bool = True, timeout: float = 3600) -> dict:
+def download_model(model_name: str = "qwen-tts-1.7B", wait: bool = True, timeout: float = 3600) -> dict:
     """Descarga un modelo de Voicebox (p. ej. qwen-tts-0.6B, whisper-base, chatterbox-tts)."""
     ensure_voicebox()
     with _client() as c:

@@ -8,7 +8,7 @@ Claude Desktop, Cursor…), una CLI y una API HTTP.
 |---|---|---|
 | Texto | [Ollama](https://github.com/ollama/ollama) | `gemma4:e2b-it-qat` (por defecto, ~21 tok/s) · `qwen3.5:4b` (~13 tok/s) |
 | Imagen | [mflux](https://github.com/filipstrand/mflux) (MLX) | Z-Image Turbo 4-bit (por defecto, ~4–5 min a 768×512) · FLUX.2 Klein 4B (experimental) |
-| Voz | [Voicebox](https://voicebox.sh) 0.7.2 (MLX) | Qwen3-TTS 0.6B (clonación de voz, español) · Whisper base (transcripción) |
+| Voz | [Voicebox](https://voicebox.sh) 0.7.2 (MLX) | Qwen3-TTS 1.7B (por defecto) y 0.6B (clonación de voz, español) · Whisper base (transcripción) |
 
 Velocidades medidas en un MacBook M1 con 8 GB.
 
@@ -148,7 +148,8 @@ bin/localai transcribe video.mp4                                  # texto (Whisp
 - **API HTTP** (con `./start.sh`): `GET /api/voices`, `POST /api/speak {"text","voice"}`,
   `POST /api/clone {"name","audio_path"}`.
 - **Skill** `.claude/skills/voz-voicebox`: cómo escribir guiones para voz, flujo de vídeo y ética.
-- **Motores**: por defecto `qwen` 0.6B (cabe en 8 GB). `--size 1.7B` suena mejor y pesa 3,5 GB;
+- **Motores**: por defecto `qwen` 1.7B (~80 s por frase corta en el M1; cierra apps pesadas).
+  `--size 0.6B` es más rápido (~55 s) y ligero, útil para pruebas;
   `--engine chatterbox` habla 23 idiomas. Los modelos se descargan desde la app o con
   `voice.download_model("chatterbox-tts")`. Variables: `VOICEBOX_URL`, `LOCALAI_TTS_ENGINE`,
   `LOCALAI_TTS_SIZE`.
