@@ -160,8 +160,10 @@ bin/localai transcribe video.mp4                                  # texto (Whisp
 
 ### Tu voz clonada: «Mi voz»
 
-Tu voz ya está clonada en Voicebox con el nombre **`Mi voz`**. Son 4 muestras, unos 75 s,
-sacadas de una nota de voz y transcritas con Whisper Turbo.
+Tu voz ya está clonada en Voicebox con el nombre **`Mi voz`**. Son 5 frases claras, unos
+25 s, con registro normal, alegre y grave, transcritas con Whisper Turbo. Su tono generado
+(~132 Hz) coincide con tu voz real (~127 Hz). La primera versión, sacada de una nota de voz
+informal, se conserva como `Mi voz (nota antigua)`, pero sonaba más aguda (~184 Hz).
 
 ```bash
 bin/localai speak "Hola, esta es mi voz clonada." --voice "Mi voz"        # frase suelta
@@ -170,8 +172,10 @@ bin/localai dub video.mp4 locucion.wav --keep-original 0.1 --delay 0.5     # pon
 ```
 
 A Claude basta con pedirle «haz la voz en off de este vídeo con mi voz». La skill
-`voz-voicebox` le dice qué perfil usar. Para mejorar el parecido, añade otra grabación
-al mismo perfil (`bin/localai clone "Mi voz" otra.m4a`), mejor con tono de locución.
+`voz-voicebox` le dice qué perfil usar. Ojo: Voicebox une todas las muestras de un perfil
+en una sola referencia y la imita, así que añadir audio de otra calidad o tono empeora el
+parecido. Para otros registros (alegre, serio…) graba 15-20 s en ese tono y se crea un
+perfil aparte («Mi voz alegre»).
 Las muestras se quedan en `~/Library/Application Support/sh.voicebox.app/` y no salen
 del Mac: si reinstalas Voicebox o borras sus datos, habrá que volver a clonarla.
 
