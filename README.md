@@ -157,6 +157,23 @@ bin/localai transcribe video.mp4                                  # texto (Whisp
   actualices a la siguiente versión.
 - Clona solo tu voz o la de personas que te hayan dado permiso.
 
+### Tu voz clonada: «Mi voz»
+
+Tu voz ya está clonada en Voicebox con el nombre **`Mi voz`**. Son 4 muestras, unos 75 s,
+sacadas de una nota de voz y transcritas con Whisper Turbo.
+
+```bash
+bin/localai speak "Hola, esta es mi voz clonada." --voice "Mi voz"        # frase suelta
+cat guion.txt | bin/localai speak - --voice "Mi voz" --out locucion.wav     # guion completo
+bin/localai dub video.mp4 locucion.wav --keep-original 0.1 --delay 0.5     # ponerla en un vídeo
+```
+
+A Claude basta con pedirle «haz la voz en off de este vídeo con mi voz». La skill
+`voz-voicebox` le dice qué perfil usar. Para mejorar el parecido, añade otra grabación
+al mismo perfil (`bin/localai clone "Mi voz" otra.m4a`), mejor con tono de locución.
+Las muestras se quedan en `~/Library/Application Support/sh.voicebox.app/` y no salen
+del Mac: si reinstalas Voicebox o borras sus datos, habrá que volver a clonarla.
+
 ## Añadir o cambiar modelos
 
 - **Texto**: `ollama pull <modelo>` y aparecerá solo en el chat y en las herramientas. En 8 GB
