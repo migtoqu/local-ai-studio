@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP, Image
 
-from . import core, voice
+from . import core, sfx, voice
 
 mcp = FastMCP(
     "local-ai",
@@ -19,7 +19,11 @@ mcp = FastMCP(
         "Voz (vía Voicebox, http://127.0.0.1:17493): local_list_voices, local_clone_voice para clonar "
         "una voz desde un audio o vídeo de 2-30 s, local_speak para locutar con ella (WAV), "
         "local_transcribe para texto o subtítulos SRT y local_voice_over_video para ponerle la "
-        "locución a un vídeo. Pide consentimiento antes de clonar la voz de una persona real."
+        "locución a un vídeo. Pide consentimiento antes de clonar la voz de una persona real. "
+        "Efectos de sonido: local_sfx_search (grabaciones reales con licencia abierta, Openverse) primero; "
+        "local_sfx_make (earshot, sintetizado en código) si no hay buena grabación; luego "
+        "local_sfx_mix_video para colocarlos en el instante exacto y local_audio_analyze para medir. "
+        "Revisa y conserva la licencia/autoría de cada sonido descargado."
     ),
 )
 
@@ -186,6 +190,66 @@ def local_voice_over_video(video_path: str, audio_path: str, output_path: str | 
     """
     out = voice.voice_over_video(video_path, audio_path, output_path, keep_original, audio_delay)
     return f"Vídeo con locución en {out}"
+
+
+# ---------------------------------------------------------------- efectos de sonido
+
+
+@mcp.tool()
+def local_sfx_search(query: str, limit: int = 8, max_seconds: float = 10.0, download: bool = False) -> list[dict]:
+    """Busca efectos de sonido REALES en Openverse (+5 M, licencias cc0/pdm/by, sin clave).
+
+    Args:
+        query: Qué suena, en inglés ("whoosh", "mouse click", "paper rustle").
+        limit: Número de resultados.
+        max_seconds: Descarta sonidos más largos.
+        download: Descarga el primer resultado a WAV y añade su ruta en "file".
+    Devuelve licencia y autoría: con licencia "by" hay que atribuir al autor.
+    """
+    res = sfx.search(query, limit, max_seconds)
+    if download and res:
+        res[0]["file"] = sfx.fetch(res[0]["url"], res[0]["title"], trim=max_seconds)
+    return res
+
+
+@mcp.tool()
+def local_sfx_fetch(url: str, name: str | None = None, max_seconds: float | None = None) -> str:
+    """Descarga un resultado de local_sfx_search a WAV 48 kHz estéreo y devuelve la ruta."""
+    return sfx.fetch(url, name, max_seconds)
+
+
+@mcp.tool()
+def local_sfx_make(request: str, duration: float | None = None, variations: int = 1,
+                   output_path: str | None = None) -> dict:
+    """Sintetiza un efecto en código con earshot (922 diseños: whooshes, clics, pasos, ambientes...).
+
+    Args:
+        request: Descripción en inglés: "a soft whoosh", "three knocks", "rain on a tent, no loop".
+        duration: Segundos (para ambientes o colas largas).
+        variations: Tomas distintas del mismo sonido.
+        output_path: Dónde guardar (por defecto outputs/sfx/).
+    """
+    return sfx.make(request, output_path, duration, variations)
+
+
+@mcp.tool()
+def local_sfx_mix_video(video_path: str, cues: list[dict], output_path: str | None = None,
+                        keep_original: float = 1.0) -> str:
+    """Coloca efectos en instantes exactos de un vídeo (imagen sin recodificar).
+
+    Args:
+        video_path: Vídeo de entrada.
+        cues: Lista de {"file": ruta_wav, "at": segundos, "volume": 0-1.5 (opcional)}.
+        output_path: Salida (por defecto <video>_sfx.mp4).
+        keep_original: Volumen del audio original (1 = intacto).
+    """
+    return f"Vídeo con efectos en {sfx.mix_into_video(video_path, cues, output_path, keep_original)}"
+
+
+@mcp.tool()
+def local_audio_analyze(path: str) -> dict:
+    """Mide un audio o vídeo: sonoridad (LUFS), pico, rango y silencios. Los «oídos» objetivos del agente."""
+    return sfx.analyze(path)
 
 
 def main():

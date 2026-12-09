@@ -8,6 +8,10 @@
     bin/localai speak "Hola, bienvenidos" --voice "Mi voz" [--out locucion.wav]
     bin/localai transcribe video.mp4 [--format srt] > subtitulos.srt
     bin/localai dub video.mp4 locucion.wav [--keep-original 0.15] [--out final.mp4]
+    bin/localai sfx-search "whoosh" [--limit 8] [--download]      # Openverse, con licencia
+    bin/localai sfx-make "a soft whoosh" [--dur 1.5] [--n 3]       # earshot, sintetizado
+    bin/localai sfx-mix video.mp4 whoosh.wav@2.4 click.wav@5.1:0.7 [--out final.mp4]
+    bin/localai analyze video.mp4                                  # LUFS, pico, silencios
 
 `text` imprime solo la respuesta; `image` imprime solo la ruta del PNG,
 así que la salida se puede encadenar directamente.
@@ -19,7 +23,7 @@ import argparse
 import json
 import sys
 
-from . import core, voice
+from . import core, sfx, voice
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -77,6 +81,27 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--keep-original", type=float, default=0.0)
     d.add_argument("--delay", type=float, default=0.0)
 
+    ss = sub.add_parser("sfx-search", help="Busca efectos reales en Openverse (JSON con licencias)")
+    ss.add_argument("query")
+    ss.add_argument("--limit", type=int, default=8)
+    ss.add_argument("--max-seconds", type=float, default=10.0)
+    ss.add_argument("--download", action="store_true", help="Descarga el primero a WAV")
+
+    sm = sub.add_parser("sfx-make", help="Sintetiza un efecto con earshot")
+    sm.add_argument("request", help='En inglés: "a soft whoosh"')
+    sm.add_argument("--dur", type=float)
+    sm.add_argument("--n", type=int, default=1, help="Número de variaciones")
+    sm.add_argument("--out")
+
+    mx = sub.add_parser("sfx-mix", help="Coloca efectos en un vídeo: archivo@segundo[:volumen]")
+    mx.add_argument("video")
+    mx.add_argument("cues", nargs="+")
+    mx.add_argument("--out")
+    mx.add_argument("--keep-original", type=float, default=1.0)
+
+    an = sub.add_parser("analyze", help="Mide LUFS, pico y silencios de un audio o vídeo")
+    an.add_argument("path")
+
     a = p.parse_args(argv)
     try:
         if a.cmd == "text":
@@ -97,12 +122,29 @@ def main(argv: list[str] | None = None) -> int:
             print(voice.transcribe(a.audio, a.language, a.format))
         elif a.cmd == "dub":
             print(voice.voice_over_video(a.video, a.audio, a.out, a.keep_original, a.delay))
+        elif a.cmd == "sfx-search":
+            res = sfx.search(a.query, a.limit, a.max_seconds)
+            if a.download and res:
+                res[0]["file"] = sfx.fetch(res[0]["url"], res[0]["title"], trim=a.max_seconds)
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        elif a.cmd == "sfx-make":
+            r = sfx.make(a.request, a.out, a.dur, a.n)
+            print(r["report"])
+        elif a.cmd == "sfx-mix":
+            cues = []
+            for c in a.cues:
+                f, _, rest = c.partition("@")
+                at, _, vol = rest.partition(":")
+                cues.append({"file": f, "at": float(at or 0), "volume": float(vol or 1)})
+            print(sfx.mix_into_video(a.video, cues, a.out, a.keep_original))
+        elif a.cmd == "analyze":
+            print(json.dumps(sfx.analyze(a.path), indent=2, ensure_ascii=False))
         else:
             print(json.dumps({
                 "text": core.list_text_models(),
                 "image": list(core.IMAGE_MODELS),
             }, indent=2))
-    except core.LocalAIError as e:
+    except (core.LocalAIError, RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     return 0

@@ -8,6 +8,7 @@ Claude Desktop, Cursor…), una CLI y una API HTTP.
 |---|---|---|
 | Texto | [Ollama](https://github.com/ollama/ollama) | `gemma4:e2b-it-qat` (por defecto, ~21 tok/s) · `qwen3.5:4b` (~13 tok/s) |
 | Imagen | [mflux](https://github.com/filipstrand/mflux) (MLX) | Z-Image Turbo 4-bit (por defecto, ~4–5 min a 768×512) · FLUX.2 Klein 4B (experimental) |
+| Efectos | [earshot](https://github.com/Leonxlnx/earshot) (CPU) + [Openverse](https://openverse.org) | 922 sonidos sintetizados · +5 M grabaciones libres |
 | Voz | [Voicebox](https://voicebox.sh) 0.7.2 (MLX) | Qwen3-TTS 1.7B (por defecto) y 0.6B (clonación de voz, español) · Whisper base (transcripción) |
 
 Velocidades medidas en un MacBook M1 con 8 GB.
@@ -173,6 +174,25 @@ A Claude basta con pedirle «haz la voz en off de este vídeo con mi voz». La s
 al mismo perfil (`bin/localai clone "Mi voz" otra.m4a`), mejor con tono de locución.
 Las muestras se quedan en `~/Library/Application Support/sh.voicebox.app/` y no salen
 del Mac: si reinstalas Voicebox o borras sus datos, habrá que volver a clonarla.
+
+## Efectos de sonido (Openverse + earshot)
+
+Claude no oye, así que los sonidos de un vídeo se le dan con herramientas (técnica del reel de
+[@diego.scendit](https://www.instagram.com/p/DfC0fX_RGyt/)). Orden recomendado:
+
+1. **Openverse** (`local_sfx_search`, `bin/localai sfx-search`): +5 M de grabaciones reales con
+   licencia abierta (cc0/pdm/by), sin registro ni clave. Es lo primero que se intenta.
+2. **[earshot](https://github.com/Leonxlnx/earshot)** (`local_sfx_make`, `sfx-make`): sintetiza el efecto
+   en código (922 diseños: whooshes, clics, pasos, ambientes) cuando no hay buena grabación. Se instala
+   aparte con `uv tool install "earshot[mcp] @ git+https://github.com/Leonxlnx/earshot"` (~350 MB).
+   Pide el sonido **en inglés**.
+3. **Colocarlo en su cuadro** (`local_sfx_mix_video`, `sfx-mix video.mp4 whoosh.wav@2.4`) y
+   **medirlo** (`local_audio_analyze`, `analyze`): LUFS, pico y silencios. Objetivo: ~-14 LUFS y
+   efectos 6-12 dB por debajo de la voz.
+
+Revisa y conserva la licencia/autoría que devuelve cada búsqueda (con `by` hay que atribuir).
+Opcional, no instalado: `earshot[listen]` (~2,2 GB) para que earshot *escuche* y critique el audio
+(`describe`, `compare`, `timeline`); en un Mac de 8 GB mejor dejarlo para más adelante.
 
 ## Añadir o cambiar modelos
 
