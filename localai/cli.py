@@ -98,6 +98,8 @@ def main(argv: list[str] | None = None) -> int:
     mx.add_argument("cues", nargs="+")
     mx.add_argument("--out")
     mx.add_argument("--keep-original", type=float, default=1.0)
+    mx.add_argument("--lead", type=float, default=0.0,
+                    help="Segundos que el sonido se adelanta a la imagen (0.05 golpes; 0.5 J-cut)")
 
     an = sub.add_parser("analyze", help="Mide LUFS, pico y silencios de un audio o vídeo")
     an.add_argument("path")
@@ -136,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
                 f, _, rest = c.partition("@")
                 at, _, vol = rest.partition(":")
                 cues.append({"file": f, "at": float(at or 0), "volume": float(vol or 1)})
-            print(sfx.mix_into_video(a.video, cues, a.out, a.keep_original))
+            print(sfx.mix_into_video(a.video, cues, a.out, a.keep_original, a.lead))
         elif a.cmd == "analyze":
             print(json.dumps(sfx.analyze(a.path), indent=2, ensure_ascii=False))
         else:

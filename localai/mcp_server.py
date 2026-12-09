@@ -234,7 +234,7 @@ def local_sfx_make(request: str, duration: float | None = None, variations: int 
 
 @mcp.tool()
 def local_sfx_mix_video(video_path: str, cues: list[dict], output_path: str | None = None,
-                        keep_original: float = 1.0) -> str:
+                        keep_original: float = 1.0, lead: float = 0.0) -> str:
     """Coloca efectos en instantes exactos de un vídeo (imagen sin recodificar).
 
     Args:
@@ -242,8 +242,10 @@ def local_sfx_mix_video(video_path: str, cues: list[dict], output_path: str | No
         cues: Lista de {"file": ruta_wav, "at": segundos, "volume": 0-1.5 (opcional)}.
         output_path: Salida (por defecto <video>_sfx.mp4).
         keep_original: Volumen del audio original (1 = intacto).
+        lead: Segundos que el sonido se adelanta a la imagen (0.04-0.08 golpes y whooshes;
+            0.3-1 para un J-cut). Cada cue puede llevar su propio "lead".
     """
-    return f"Vídeo con efectos en {sfx.mix_into_video(video_path, cues, output_path, keep_original)}"
+    return f"Vídeo con efectos en {sfx.mix_into_video(video_path, cues, output_path, keep_original, lead)}"
 
 
 @mcp.tool()

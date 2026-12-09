@@ -102,11 +102,14 @@ def fetch(url: str, name: str | None = None, trim: float | None = None) -> str:
 
 
 def mix_into_video(video_path: str, cues: list[dict], output_path: str | None = None,
-                   keep_original: float = 1.0) -> str:
+                   keep_original: float = 1.0, lead: float = 0.0) -> str:
     """Coloca efectos en instantes exactos de un vídeo, sin recodificar la imagen.
 
     cues: [{"file": "/ruta/whoosh.wav", "at": 2.4, "volume": 0.8}, ...]  (at en segundos)
     keep_original: volumen del audio original (1 = intacto, 0 = silenciarlo).
+    lead: segundos que el sonido se ADELANTA a la imagen (por defecto, para todos los cues; cada
+        cue puede llevar su propio "lead"). 0.04-0.08 s para golpes/whooshes; 0.3-1 s para una
+        entrada tipo J-cut (el sonido de la escena siguiente suena antes de verla).
     """
     src = Path(video_path).expanduser()
     out = Path(output_path).expanduser() if output_path else src.with_name(f"{src.stem}_sfx.mp4")
@@ -121,7 +124,7 @@ def mix_into_video(video_path: str, cues: list[dict], output_path: str | None = 
         parts.append(f"[0:a]volume={keep_original}[o]")
         labels.append("[o]")
     for i, c in enumerate(cues, start=1):
-        ms = int(float(c.get("at", 0)) * 1000)
+        ms = max(0, int((float(c.get("at", 0)) - float(c.get("lead", lead))) * 1000))
         parts.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
                      f"volume={c.get('volume', 1.0)},adelay={ms}|{ms}[s{i}]")
         labels.append(f"[s{i}]")
