@@ -194,6 +194,15 @@ Revisa y conserva la licencia/autoría que devuelve cada búsqueda (con `by` hay
 Opcional, no instalado: `earshot[listen]` (~2,2 GB) para que earshot *escuche* y critique el audio
 (`describe`, `compare`, `timeline`); en un Mac de 8 GB mejor dejarlo para más adelante.
 
+### Skill `video-enganche`
+
+[skills/video-enganche/SKILL.md](skills/video-enganche/SKILL.md) reúne el J-cut (`--lead`), el gancho de
+3 s, el bucle abierto con la solución al final y la mezcla profesional. Para usarla en Claude Code:
+
+```bash
+cp -R skills/video-enganche ~/.claude/skills/
+```
+
 ## Añadir o cambiar modelos
 
 - **Texto**: `ollama pull <modelo>` y aparecerá solo en el chat y en las herramientas. En 8 GB
