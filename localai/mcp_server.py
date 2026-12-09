@@ -112,7 +112,8 @@ def local_clone_voice(
     Usa solo voces propias o de personas que hayan dado su consentimiento.
 
     Args:
-        name: Nombre de la voz. Si ya existe, la muestra se añade a ese perfil (mejora el parecido).
+        name: Nombre de la voz. Si ya existe, la muestra se añade a ese perfil. Todas se
+            concatenan como referencia: usa solo audio limpio y de tono parecido (20-30 s en total).
         audio_path: Ruta absoluta a un audio (wav, mp3, m4a...) o vídeo (mp4, mov...).
         reference_text: Lo que se dice en el audio, literal. Si se omite, se transcribe con Whisper.
         language: Idioma de la voz (es, en, fr, de, it, pt, ...).

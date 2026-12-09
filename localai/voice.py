@@ -216,8 +216,9 @@ def clone_voice(name: str, audio: Path, reference_text: str | None = None,
                 start: float = 0.0, duration: float | None = None) -> dict:
     """Crea (o amplía) un perfil de voz clonada a partir de un audio o vídeo.
 
-    Si ya existe una voz con ese nombre, añade la muestra a ese perfil (más muestras =
-    mejor parecido). Si no se da `reference_text`, se transcribe con Whisper.
+    Si ya existe una voz con ese nombre, añade la muestra a ese perfil. Voicebox concatena
+    todas las muestras en una sola referencia y la imita: conviene que sumen 20-30 s de
+    audio limpio y de tono parecido. Si no se da `reference_text`, se transcribe con Whisper.
     """
     health_info = ensure_voicebox()
     ref = prepare_reference(Path(audio), start, duration)
