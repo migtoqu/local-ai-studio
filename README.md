@@ -13,6 +13,9 @@ Claude Desktop, Cursor…), una CLI y una API HTTP.
 
 Velocidades medidas en un MacBook M1 con 8 GB.
 
+> **¿Lo vas a usar desde otro repositorio o eres un agente?** Lee [REFERENCE.md](REFERENCE.md): qué puede
+> hacer, cómo se llama (MCP o comando `localai`) y qué hacer si falla.
+
 ---
 
 ## Inicio rápido
@@ -35,15 +38,28 @@ Para pararlo: `Ctrl+C` en la terminal.
 
 ## Usarlo desde Claude Code (MCP)
 
-### Ya está registrado
+### Instalación y registro
 
-El servidor está dado de alta a nivel de usuario en `~/.claude.json` con el nombre `local-ai`, así
-que está disponible en **todos los proyectos**. Tras registrarlo hay que **abrir una sesión nueva
-de Claude Code** para que cargue las herramientas.
+```bash
+bin/instalar
+```
 
-Para comprobarlo, en una sesión nueva pide algo como:
+```bash
+claude mcp add -s user local-ai -- ~/.local/bin/localai-mcp
+```
 
-> «Usa local-ai para listar los modelos locales»
+El registro es a nivel de usuario (`~/.claude.json`), así que vale para **todos los proyectos**. Las
+sesiones de Claude Code ya abiertas no lo cargan: abre una nueva.
+
+`bin/instalar` copia el código y el entorno de Python a `~/.local/share/local-ai-studio`, **fuera de
+iCloud**, y crea los comandos globales `localai`, `localai-mcp` y `localai-web`. **Repítelo después de
+cambiar el código**: el MCP y los comandos globales usan esa copia. Los de `bin/` usan el código del repo.
+
+Para comprobar que todo responde:
+
+```bash
+localai doctor
+```
 
 ### Herramientas disponibles
 
@@ -52,6 +68,8 @@ Para comprobarlo, en una sesión nueva pide algo como:
 | `local_generate_text` | Respuesta de un LLM local | `prompt`, `system`, `model`, `think`, `temperature`, `max_tokens` |
 | `local_generate_image` | Genera un PNG y lo devuelve (ruta + imagen) | `prompt`, `width`, `height`, `seed`, `steps`, `model` |
 | `local_list_models` | Lista modelos de texto e imagen | — |
+
+Faltan aquí las de voz, sonido y vídeo: la lista completa está en [REFERENCE.md](REFERENCE.md).
 
 Ejemplos de peticiones a Claude:
 
@@ -62,21 +80,15 @@ Ejemplos de peticiones a Claude:
 
 No hace falta tener nada arrancado: si Ollama está apagado, el MCP lo arranca solo.
 
-### Registrarlo en otro ordenador o cliente
+### Registrarlo en otro cliente
 
-Con la CLI de Claude Code:
-
-```bash
-claude mcp add -s user local-ai -- ~/Desktop/Repositorios/local-ai-studio/bin/localai-mcp
-```
-
-O añade esto en la configuración MCP de tu cliente (`~/.claude.json` → `mcpServers`, o
-`claude_desktop_config.json` en Claude Desktop):
+Ejecuta `bin/instalar` y añade esto a la configuración MCP del cliente (`claude_desktop_config.json` en
+Claude Desktop), con la ruta completa de tu carpeta de usuario:
 
 ```json
 "local-ai": {
   "type": "stdio",
-  "command": "/Users/migueltoquerobaron/Desktop/Repositorios/local-ai-studio/bin/localai-mcp",
+  "command": "/Users/migueltoquerobaron/.local/bin/localai-mcp",
   "args": []
 }
 ```
@@ -223,24 +235,29 @@ localai/server.py      servidor web + API HTTP (puerto 8777)
 localai/mcp_server.py  servidor MCP (stdio)
 localai/cli.py         CLI
 localai/voice.py       voz: clonar, locutar, transcribir y montar en vídeo (Voicebox)
+localai/sfx.py         efectos de sonido (Openverse, earshot) y medición
+localai/doctor.py      diagnóstico (`localai doctor`)
+REFERENCE.md           guía para usarlo desde otros repositorios
 web/index.html         chat
-bin/                   lanzadores (localai, localai-web, localai-mcp)
+bin/                   instalar + lanzadores (localai, localai-web, localai-mcp)
 outputs/               imágenes generadas (ignorado por git)
 ```
 
 ## Notas y solución de problemas
 
 - **Memoria (8 GB)**: antes de generar una imagen se liberan de memoria los modelos de texto, y
-  un bloqueo (`outputs/.gpu.lock`) impide que se generen dos imágenes a la vez desde la web, el
+  un bloqueo (`~/.local/share/local-ai-studio/gpu.lock`) impide que se generen dos imágenes a la vez desde la web, el
   MCP o la CLI. Cierra el navegador y otras aplicaciones pesadas para ir más rápido.
 - **«model requires X GiB but only Y GiB are available»**: el modelo no cabe en memoria. Usa uno
   más pequeño o cierra aplicaciones.
-- **Las herramientas MCP no aparecen**: abre una sesión nueva de Claude Code y comprueba que
-  `bin/localai-mcp` es ejecutable (`chmod +x bin/*`).
+- **Las herramientas MCP no aparecen o «connection timed out»**: ejecuta `localai doctor`. Si marca
+  `✗ mcp`, repite `bin/instalar`; si marca `✓`, abre una sesión nueva. El fallo original era que el
+  entorno estaba en `.venv/`, dentro del Escritorio, e iCloud había retirado archivos del disco: Python
+  se quedaba esperando al importar. Esa `.venv/` ya no se usa y se puede borrar.
 - **Variables de entorno**: `LOCALAI_PORT` (puerto), `LOCALAI_OUTPUT_DIR` (carpeta de imágenes),
   `OLLAMA_URL` (otra instancia de Ollama).
 - **Instalación desde cero**: `brew install ollama uv`, `uv tool install mflux`,
-  `ollama pull gemma4:e2b-it-qat`, `ollama pull qwen3.5:4b`, y `uv sync` en esta carpeta.
+  `ollama pull gemma4:e2b-it-qat`, `ollama pull qwen3.5:4b`, y `bin/instalar` en esta carpeta.
 - Se ejecuta con `python -m` desde `bin/`, sin instalación editable: en carpetas sincronizadas
   con iCloud, macOS marca los `.pth` como ocultos y Python 3.13 los ignora. La dependencia `mcp`
   está fijada a `<2` porque la versión 2 cambió la API.

@@ -1,7 +1,8 @@
 """Servidor MCP (stdio) para que cualquier agente use los modelos locales.
 
 Registro en Claude Code:
-    claude mcp add local-ai -- /ruta/a/local-ai-studio/bin/localai-mcp
+    bin/instalar
+    claude mcp add -s user local-ai -- ~/.local/bin/localai-mcp
 """
 
 from __future__ import annotations
@@ -23,7 +24,9 @@ mcp = FastMCP(
         "Efectos de sonido: local_sfx_search (grabaciones reales con licencia abierta, Openverse) primero; "
         "local_sfx_make (earshot, sintetizado en código) si no hay buena grabación; luego "
         "local_sfx_mix_video para colocarlos en el instante exacto y local_audio_analyze para medir. "
-        "Revisa y conserva la licencia/autoría de cada sonido descargado."
+        "Revisa y conserva la licencia/autoría de cada sonido descargado. "
+        "Usa rutas absolutas. Lo mismo está en la CLI global `localai`; guía completa: "
+        "~/.local/share/local-ai-studio/app/REFERENCE.md; diagnóstico: `localai doctor`."
     ),
 )
 

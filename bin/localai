@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
-# Wrapper: ejecuta localai.cli desde la raíz del proyecto con el entorno de uv.
+# Ejecuta localai.cli con el código de este repo y el entorno instalado fuera de iCloud
+# (ver bin/instalar). Desde otros repositorios usa el comando global `localai`.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec uv run --quiet --project "$ROOT" --directory "$ROOT" python -m localai.cli "$@"
+PY="$HOME/.local/share/local-ai-studio/venv/bin/python"
+[ -x "$PY" ] || "$ROOT/bin/instalar" >&2 || exit 1
+export PATH="$PATH:/opt/homebrew/bin:$HOME/.local/bin"
+export PYTHONPATH="$ROOT"
+exec "$PY" -P -m localai.cli "$@"

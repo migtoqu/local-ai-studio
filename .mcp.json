@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "local-ai": {
-      "command": "/Users/migueltoquerobaron/Desktop/Repositorios/local-ai-studio/bin/localai-mcp",
+      "command": "${HOME}/.local/bin/localai-mcp",
       "args": []
     }
   }
