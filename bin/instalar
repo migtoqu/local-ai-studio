@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Instala (o actualiza) Local AI Studio FUERA de iCloud, para usarlo desde cualquier repositorio.
+#
+# El Escritorio se sincroniza con iCloud, que retira del disco los archivos poco usados. Si eso le
+# pasa al entorno de Python, el servidor MCP se queda colgado al importar («connection timed out»).
+#
+#   ~/.local/share/local-ai-studio/venv   entorno de Python
+#   ~/.local/share/local-ai-studio/app    copia del código que usan el MCP y los comandos globales
+#   ~/.local/bin/localai, localai-mcp, localai-web
+#
+# Repítelo después de cambiar el código o las dependencias: bin/instalar
+set -euo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BASE="$HOME/.local/share/local-ai-studio"
+BIN="$HOME/.local/bin"
+export PATH="$PATH:/opt/homebrew/bin:$BIN"
+mkdir -p "$BASE" "$BIN"
+
+echo "· Dependencias → $BASE/venv"
+UV_PROJECT_ENVIRONMENT="$BASE/venv" uv sync --quiet --frozen --project "$REPO"
+
+echo "· Código → $BASE/app"
+rm -rf "$BASE/app.nuevo"
+mkdir -p "$BASE/app.nuevo/localai" "$BASE/app.nuevo/web"
+cp -p "$REPO"/localai/*.py "$BASE/app.nuevo/localai/"
+cp -p "$REPO"/web/index.html "$BASE/app.nuevo/web/"
+cp -p "$REPO"/REFERENCE.md "$BASE/app.nuevo/"
+rm -rf "$BASE/app"
+mv "$BASE/app.nuevo" "$BASE/app"
+
+echo "· Comandos → $BIN"
+lanzador() {  # nombre, módulo
+  cat > "$BIN/$1.nuevo" <<EOF
+#!/usr/bin/env bash
+# Generado por $REPO/bin/instalar. No editar.
+export PATH="\$PATH:/opt/homebrew/bin:$BIN"
+export PYTHONPATH="$BASE/app"
+export LOCALAI_REPO="$REPO"
+export LOCALAI_OUTPUT_DIR="\${LOCALAI_OUTPUT_DIR:-$REPO/outputs}"
+exec "$BASE/venv/bin/python" -P -m "$2" "\$@"
+EOF
+  chmod +x "$BIN/$1.nuevo"
+  mv "$BIN/$1.nuevo" "$BIN/$1"
+}
+lanzador localai localai.cli
+lanzador localai-mcp localai.mcp_server
+lanzador localai-web localai.server
+
+"$BIN/localai" doctor

@@ -23,7 +23,8 @@ import httpx
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = Path(os.environ.get("LOCALAI_OUTPUT_DIR", ROOT / "outputs"))
-LOCK_FILE = OUTPUT_DIR / ".gpu.lock"
+# Fuera de outputs/: en el Escritorio, iCloud puede retirar el archivo y bloquear al abrirlo.
+LOCK_FILE = Path.home() / ".local/share/local-ai-studio/gpu.lock"
 
 # Orden de preferencia cuando no se indica modelo de texto. En 8 GB, gemma4:e4b
 # (9,5 GB en MLX) no cabe; e2b-it-qat (4,3 GB) sí.
@@ -229,7 +230,7 @@ def _find_binary(name: str) -> str:
 @contextmanager
 def gpu_lock():
     """Un solo trabajo de imagen a la vez entre procesos (web, MCP, CLI): con 8 GB no caben dos."""
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(LOCK_FILE, "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         try:

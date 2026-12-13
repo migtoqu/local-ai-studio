@@ -12,6 +12,9 @@
     bin/localai sfx-make "a soft whoosh" [--dur 1.5] [--n 3]       # earshot, sintetizado
     bin/localai sfx-mix video.mp4 whoosh.wav@2.4 click.wav@5.1:0.7 [--out final.mp4]
     bin/localai analyze video.mp4                                  # LUFS, pico, silencios
+    bin/localai doctor                                             # qué funciona y qué no
+
+Desde otros repositorios el comando es `localai` a secas (lo instala bin/instalar).
 
 `text` imprime solo la respuesta; `image` imprime solo la ruta del PNG,
 así que la salida se puede encadenar directamente.
@@ -23,7 +26,7 @@ import argparse
 import json
 import sys
 
-from . import core, sfx, voice
+from . import core, doctor, sfx, voice
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -104,7 +107,12 @@ def main(argv: list[str] | None = None) -> int:
     an = sub.add_parser("analyze", help="Mide LUFS, pico y silencios de un audio o vídeo")
     an.add_argument("path")
 
+    dr = sub.add_parser("doctor", help="Comprueba el MCP y cada motor, sin arrancar nada")
+    dr.add_argument("--json", action="store_true")
+
     a = p.parse_args(argv)
+    if a.cmd == "doctor":
+        return doctor.main(a.json)
     try:
         if a.cmd == "text":
             prompt = sys.stdin.read() if a.prompt == "-" else a.prompt
